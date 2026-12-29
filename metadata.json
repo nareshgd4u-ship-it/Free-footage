@@ -1,0 +1,6 @@
+{
+  "name": "Footage Finder",
+  "description": "বাংলা স্ক্রিপ্ট থেকে Pexels ও Pixabay স্টক ফুটেজ খোঁজা, প্রিভিউ ও ডাউনলোডের অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

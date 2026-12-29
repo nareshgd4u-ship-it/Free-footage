@@ -1,0 +1,134 @@
+<resources>
+    <string name="app_name">Footage Finder</string>
+    <string name="app_title_bengali">ফুটেজ ফাইন্ডার</string>
+
+    <!-- Navigation -->
+    <string name="nav_script">স্ক্রিপ্ট</string>
+    <string name="nav_search">খুঁজুন</string>
+    <string name="nav_settings">সেটিংস</string>
+
+    <!-- Header & Theme -->
+    <string name="theme_toggle_to_dark">ডার্ক মোড চালু করুন</string>
+    <string name="theme_toggle_to_light">লাইট মোড চালু করুন</string>
+    <string name="progress_badge_format">%1$s / %2$s সম্পন্ন</string>
+
+    <!-- Script Screen -->
+    <string name="script_header_title">আপনার বাংলা স্ক্রিপ্ট</string>
+    <string name="script_header_subtitle">প্রতিটি লাইন বা দাঁড়ি (।) অনুযায়ী দৃশ্য আলাদা হবে</string>
+    <string name="script_input_label">স্ক্রিপ্ট বা দৃশ্যের লাইন পেস্ট করুন</string>
+    <string name="script_input_placeholder">উদাহরণ: সকালের রোদে শহর জেগে উঠছে।\nএকজন মানুষ কফি হাতে জানালার পাশে দাঁড়িয়ে আছেন।</string>
+    <string name="action_split_scenes">দৃশ্যে ভাগ করুন</string>
+    <string name="action_append_scenes">নতুন লাইন যোগ করুন</string>
+    <string name="action_generate_all_keywords">AI দিয়ে ইংরেজি কীওয়ার্ড তৈরি করুন</string>
+    <string name="action_clear_all_scenes">সব দৃশ্য মুছুন</string>
+    <string name="confirm_clear_scenes_title">সব দৃশ্য মুছে ফেলবেন?</string>
+    <string name="confirm_clear_scenes_body">আপনার সংরক্ষিত সব দৃশ্য ও ডাউনলোডের অগ্রগতি মুছে যাবে। আপনি কি নিশ্চিত?</string>
+    <string name="action_confirm">নিশ্চিত করুন</string>
+    <string name="action_cancel">বাতিল করুন</string>
+    <string name="scenes_section_title">সংরক্ষিত দৃশ্যসমূহ (%1$s)</string>
+    <string name="scene_badge_format">দৃশ্য %1$s</string>
+    <string name="scene_status_done">সম্পন্ন</string>
+    <string name="scene_status_pending">বাকি আছে</string>
+    <string name="scene_query_label">ইংরেজি সার্চ কীওয়ার্ড</string>
+    <string name="scene_query_placeholder">নিজে লিখুন অথবা AI দিয়ে তৈরি করুন</string>
+    <string name="action_suggest_keyword">AI সাজেশন</string>
+    <string name="action_search_scene">ফুটেজ খুঁজুন</string>
+    <string name="action_mark_done">সম্পন্ন চিহ্নিত করুন</string>
+    <string name="action_mark_pending">অসমাপ্ত করুন</string>
+    <string name="empty_scenes_title">এখনও কোনো দৃশ্য তৈরি হয়নি</string>
+    <string name="empty_scenes_desc">উপরের বক্সে আপনার বাংলা স্ক্রিপ্ট পেস্ট করে \"দৃশ্যে ভাগ করুন\" বোতামে ট্যাপ করুন।</string>
+    <string name="ai_generating_status">Gemini ইংরেজি কীওয়ার্ড তৈরি করছে…</string>
+    <string name="ai_fallback_notice">AI থেকে কীওয়ার্ড আনা যায়নি। নিজে ইংরেজি কীওয়ার্ড লিখে খুঁজতে পারবেন।</string>
+    <string name="ai_timeout_error">AI উত্তর দিতে বেশি সময় নিয়েছে। আবার চেষ্টা করুন অথবা নিজে কীওয়ার্ড লিখুন।</string>
+    <string name="script_empty_error">আগে স্ক্রিপ্টের অন্তত একটি লাইন লিখুন বা পেস্ট করুন।</string>
+
+    <!-- Search Screen -->
+    <string name="search_active_scene_label">সক্রিয় দৃশ্য %1$s</string>
+    <string name="search_no_scene_selected">কোনো দৃশ্য নির্বাচন ছাড়াই খুঁজছেন</string>
+    <string name="search_query_input_label">সার্চ কীওয়ার্ড (ইংরেজিতে)</string>
+    <string name="action_search_now">খুঁজুন</string>
+    <string name="action_refresh_no_cache">ক্যাশ এড়িয়ে নতুন খুঁজুন</string>
+    <string name="filter_type_label">ধরণ</string>
+    <string name="filter_video">ভিডিও</string>
+    <string name="filter_photo">ছবি</string>
+    <string name="filter_orientation_label">আকৃতি</string>
+    <string name="filter_landscape">ল্যান্ডস্কেপ</string>
+    <string name="filter_portrait">পোর্ট্রেট</string>
+    <string name="filter_square">স্কয়ার</string>
+    <string name="filter_source_label">উৎস</string>
+    <string name="filter_pexels">Pexels</string>
+    <string name="filter_pixabay">Pixabay</string>
+    <string name="filter_both">উভয়</string>
+    <string name="cache_hit_badge">২৪ ঘণ্টার ক্যাশ থেকে দেখানো হচ্ছে</string>
+    <string name="results_count_format">%1$sটি ফলাফল পাওয়া গেছে</string>
+    <string name="action_load_more">আরও দেখুন</string>
+    <string name="action_loading_more">আরও আনা হচ্ছে…</string>
+    <string name="creator_label">নির্মাতা: %1$s</string>
+    <string name="action_open_source_page">উৎস পেজ</string>
+    <string name="action_download">ডাউনলোড</string>
+    <string name="action_preview">প্রিভিউ</string>
+    <string name="search_empty_prompt_title">কোনো দৃশ্য বা কীওয়ার্ড বেছে নিন</string>
+    <string name="search_empty_prompt_desc">স্ক্রিপ্ট ট্যাব থেকে যেকোনো দৃশ্যে ট্যাপ করুন অথবা উপরে ইংরেজি কীওয়ার্ড লিখে খুঁজুন।</string>
+    <string name="search_no_key_title">API কী সেট করা নেই</string>
+    <string name="search_no_key_desc">আসল স্টক ফুটেজ দেখতে আগে সেটিংসে গিয়ে Pexels বা Pixabay API কী সংরক্ষণ করুন।</string>
+    <string name="action_go_to_settings">সেটিংসে যান</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">API সেটিংস</string>
+    <string name="settings_subtitle">আপনার নিজের API কী কেবল এই ফোনেই সংরক্ষিত থাকবে, কোথাও পাঠানো হবে না।</string>
+    <string name="pexels_key_title">Pexels API কী</string>
+    <string name="pexels_key_helper">pexels.com/api থেকে বিনামূল্যে কী সংগ্রহ করুন</string>
+    <string name="pixabay_key_title">Pixabay API কী</string>
+    <string name="pixabay_key_helper">pixabay.com/api/docs থেকে বিনামূল্যে কী সংগ্রহ করুন</string>
+    <string name="api_key_placeholder">এখানে API কী পেস্ট করুন</string>
+    <string name="action_show_key">কী দেখুন</string>
+    <string name="action_hide_key">কী লুকান</string>
+    <string name="action_save_key">সংরক্ষণ করুন</string>
+    <string name="action_delete_key">মুছুন</string>
+    <string name="action_test_key">কী টেস্ট করুন</string>
+    <string name="key_status_saved">সংরক্ষিত আছে</string>
+    <string name="key_status_not_set">কী দেওয়া হয়নি</string>
+    <string name="key_status_testing">পরীক্ষা করা হচ্ছে…</string>
+    <string name="key_status_valid">সঠিক! API কী কাজ করছে।</string>
+    <string name="key_saved_toast">%1$s API কী সংরক্ষিত হয়েছে।</string>
+    <string name="key_deleted_toast">%1$s API কী মুছে ফেলা হয়েছে।</string>
+    <string name="settings_appearance_title">অ্যাপের থিম</string>
+    <string name="theme_light_label">লাইট মোড</string>
+    <string name="theme_dark_label">ডার্ক মোড</string>
+    <string name="settings_cache_title">২৪ ঘণ্টার ক্যাশ</string>
+    <string name="settings_cache_count_format">সংরক্ষিত সার্চ ক্যাশ: %1$sটি</string>
+    <string name="action_clear_cache">ক্যাশ পরিষ্কার করুন</string>
+    <string name="cache_cleared_toast">সব সার্চ ক্যাশ মুছে ফেলা হয়েছে।</string>
+    <string name="settings_ai_info_title">Gemini কীওয়ার্ড সাজেশন</string>
+    <string name="settings_ai_info_body">বাংলা দৃশ্য থেকে ইংরেজি কীওয়ার্ড তৈরির জন্য কোনো আলাদা Gemini API কী দিতে হবে না।</string>
+
+    <!-- Error Messages -->
+    <string name="error_invalid_key_format">%1$s API কী ভুল অথবা মেয়াদোত্তীর্ণ। সেটিংস থেকে সঠিক কী দিন।</string>
+    <string name="error_no_results">এই কীওয়ার্ড ও ফিল্টারে কোনো ফলাফল পাওয়া যায়নি। অন্য কীওয়ার্ড চেষ্টা করুন।</string>
+    <string name="error_no_internet">ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।</string>
+    <string name="error_rate_limit_format">%1$s-এর অনুরোধ সীমা (HTTP 429) শেষ হয়েছে। দয়া করে %2$s পরে আবার চেষ্টা করুন। কী স্বয়ংক্রিয়ভাবে পরিবর্তন করা হবে না।</string>
+    <string name="error_missing_key_format">%1$s-এর API কী সেটিংসে সংরক্ষিত নেই।</string>
+    <string name="error_generic_format">তথ্য আনতে সমস্যা হয়েছে: %1$s</string>
+    <string name="time_seconds_format">%1$s সেকেন্ড</string>
+    <string name="time_minutes_format">%1$s মিনিট</string>
+    <string name="time_minutes_seconds_format">%1$s মিনিট %2$s সেকেন্ড</string>
+
+    <!-- Preview & Download Dialogs -->
+    <string name="video_preview_title">ভিডিও প্রিভিউ</string>
+    <string name="photo_preview_title">ছবি প্রিভিউ</string>
+    <string name="video_loading">ভিডিও লোড হচ্ছে…</string>
+    <string name="video_playback_error">অ্যাপের ভেতর ভিডিওটি চালানো যায়নি। ব্রাউজারে খুলে দেখতে পারেন।</string>
+    <string name="action_open_in_browser">ব্রাউজারে খুলুন</string>
+    <string name="action_close">বন্ধ করুন</string>
+    <string name="action_play">চালান</string>
+    <string name="action_pause">থামান</string>
+    <string name="download_dialog_title">কোয়ালিটি বেছে নিন</string>
+    <string name="download_filename_label">ফাইলের নাম হবে:</string>
+    <string name="hd_preferred_badge">HD পছন্দসই</string>
+    <string name="action_start_download">ডাউনলোড শুরু করুন</string>
+    <string name="download_started_toast">ডাউনলোড শুরু হয়েছে: %1$s</string>
+    <string name="download_fallback_title">সরাসরি ডাউনলোড করা যায়নি</string>
+    <string name="download_fallback_body">এই ফাইলটি সরাসরি ডাউনলোড ব্লক হয়েছে বা ব্যর্থ হয়েছে। ফাইলটি ব্রাউজারে খুলে নিন, তারপর নিচের ধাপ অনুসরণ করুন:\n\n১. ভিডিও বা ছবিটি ব্রাউজারে লোড হলে মেনু (⋮) অথবা ফাইলের উপর চেপে ধরুন।\n২. \"Download\" বা \"Save image/video\" বেছে নিন।\n৩. সংরক্ষণ শেষে দৃশ্যটি সম্পন্ন হিসেবে চিহ্নিত থাকবে।</string>
+    <string name="action_open_and_guide">ব্রাউজারে খুলে সেভ করুন</string>
+    <string name="pixabay_orientation_note">Pixabay ভিডিও ফলাফল আকার (width × height) দেখে ছাঁকা হয়েছে।</string>
+</resources>
