@@ -131,4 +131,27 @@
     <string name="download_fallback_body">এই ফাইলটি সরাসরি ডাউনলোড ব্লক হয়েছে বা ব্যর্থ হয়েছে। ফাইলটি ব্রাউজারে খুলে নিন, তারপর নিচের ধাপ অনুসরণ করুন:\n\n১. ভিডিও বা ছবিটি ব্রাউজারে লোড হলে মেনু (⋮) অথবা ফাইলের উপর চেপে ধরুন।\n২. \"Download\" বা \"Save image/video\" বেছে নিন।\n৩. সংরক্ষণ শেষে দৃশ্যটি সম্পন্ন হিসেবে চিহ্নিত থাকবে।</string>
     <string name="action_open_and_guide">ব্রাউজারে খুলে সেভ করুন</string>
     <string name="pixabay_orientation_note">Pixabay ভিডিও ফলাফল আকার (width × height) দেখে ছাঁকা হয়েছে।</string>
+
+    <!-- v1.1 Batch Keywords, Multi-Select & Navigation -->
+    <string name="input_mode_script">বাংলা গল্প / স্ক্রিপ্ট</string>
+    <string name="input_mode_keywords">একাধিক কীওয়ার্ড</string>
+    <string name="keywords_header_title">একবারে অনেকগুলো কীওয়ার্ড বসান</string>
+    <string name="keywords_header_subtitle">কমা (,) অথবা প্রতি লাইনে একটি করে লিখুন — ধীরে ধীরে একে একে ফুটেজ সংগ্রহ করতে পারবেন</string>
+    <string name="keywords_input_placeholder">উদাহরণ:\nsunrise city, coffee cup\nrain window\nhappy family walking</string>
+    <string name="action_create_keyword_list">কীওয়ার্ড তালিকা তৈরি করুন</string>
+    <string name="scene_filter_all">সবগুলো</string>
+    <string name="scene_filter_pending">বাকি আছে</string>
+    <string name="scene_filter_done">সম্পন্ন</string>
+    <string name="filter_orientation_all">সব আকৃতি</string>
+    <string name="action_prev_scene">আগের দৃশ্য</string>
+    <string name="action_next_scene">পরের দৃশ্য</string>
+    <string name="multiselect_hint">একসাথে অনেকগুলো ডাউনলোড করতে কার্ডে চেপে ধরুন বা গোল টিক-এ ট্যাপ করুন।</string>
+    <string name="selected_count_format">%1$sটি সিলেক্ট করা হয়েছে</string>
+    <string name="action_select_all">সব সিলেক্ট</string>
+    <string name="action_clear_selection">বাতিল</string>
+    <string name="action_batch_download_format">একসাথে ডাউনলোড (%1$s)</string>
+    <string name="batch_download_title">একসাথে ডাউনলোড নিশ্চিত করুন</string>
+    <string name="batch_quality_hd">HD পছন্দসই (সেরা মান)</string>
+    <string name="batch_quality_sd">SD / ছোট ফাইল (দ্রুত ডাউনলোড)</string>
+    <string name="action_download_all_now_format">সবগুলো ডাউনলোড করুন (%1$s)</string>
 </resources>

@@ -13,6 +13,7 @@ import com.example.model.MediaType
 import com.example.model.OrientationFilter
 import com.example.model.SearchPageResult
 import com.example.model.SourceFilter
+import com.example.model.extractConciseStockQuery
 import com.example.model.matchesOrientation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -77,26 +78,77 @@ class StockMediaRepository(
             return@withContext RepoResult.Failure(ApiError.NoResults)
         }
 
-        val cacheKey = buildCacheKey(sourceFilter, type, orientation, trimmedQuery, page)
+        val initialResult = executeSearchInternal(
+            query = trimmedQuery,
+            type = type,
+            orientation = orientation,
+            sourceFilter = sourceFilter,
+            page = page,
+            pexelsKey = pexelsKey,
+            pixabayKey = pixabayKey,
+            forceRefresh = forceRefresh
+        )
+
+        // Smart retry with shorter core keywords on page 1 if a long query returns 0 hits
+        if (page == 1 && initialResult is RepoResult.Failure && initialResult.error is ApiError.NoResults) {
+            val words = trimmedQuery.split(Regex("\\s+")).filter { it.isNotBlank() }
+            if (words.size >= 3) {
+                val shortened = extractConciseStockQuery(trimmedQuery, maxWords = 2)
+                if (shortened.isNotBlank() && !shortened.equals(trimmedQuery, ignoreCase = true)) {
+                    val retryRes = executeSearchInternal(
+                        query = shortened,
+                        type = type,
+                        orientation = orientation,
+                        sourceFilter = sourceFilter,
+                        page = 1,
+                        pexelsKey = pexelsKey,
+                        pixabayKey = pixabayKey,
+                        forceRefresh = forceRefresh
+                    )
+                    if (retryRes is RepoResult.Success) {
+                        return@withContext RepoResult.Success(
+                            retryRes.data.copy(
+                                effectiveQuery = shortened,
+                                usedSimplifiedQuery = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        initialResult
+    }
+
+    private suspend fun executeSearchInternal(
+        query: String,
+        type: MediaType,
+        orientation: OrientationFilter,
+        sourceFilter: SourceFilter,
+        page: Int,
+        pexelsKey: String,
+        pixabayKey: String,
+        forceRefresh: Boolean
+    ): RepoResult<SearchPageResult> {
+        val cacheKey = buildCacheKey(sourceFilter, type, orientation, query, page)
         if (!forceRefresh) {
             val cached = footageRepository.getCachedSearch(cacheKey)
             if (cached != null) {
-                return@withContext RepoResult.Success(cached)
+                return RepoResult.Success(cached.copy(effectiveQuery = query))
             }
         }
 
         if (!isNetworkAvailable()) {
-            return@withContext RepoResult.Failure(ApiError.NoInternet)
+            return RepoResult.Failure(ApiError.NoInternet)
         }
 
         val now = System.currentTimeMillis()
-        when (sourceFilter) {
+        return when (sourceFilter) {
             SourceFilter.PEXELS -> {
                 if (pexelsKey.isBlank()) {
-                    return@withContext RepoResult.Failure(ApiError.MissingKey(MediaSource.PEXELS))
+                    return RepoResult.Failure(ApiError.MissingKey(MediaSource.PEXELS))
                 }
-                val result = fetchPexels(trimmedQuery, type, orientation, page, ITEMS_PER_PAGE, pexelsKey)
-                when (result) {
+                when (val result = fetchPexels(query, type, orientation, page, ITEMS_PER_PAGE, pexelsKey)) {
                     is RepoResult.Failure -> result
                     is RepoResult.Success -> {
                         if (result.data.first.isEmpty() && page == 1) {
@@ -108,7 +160,8 @@ class StockMediaRepository(
                                     items = result.data.first,
                                     hasMore = result.data.second,
                                     fromCache = false,
-                                    cachedAtMillis = now
+                                    cachedAtMillis = now,
+                                    effectiveQuery = query
                                 )
                             )
                         }
@@ -118,10 +171,9 @@ class StockMediaRepository(
 
             SourceFilter.PIXABAY -> {
                 if (pixabayKey.isBlank()) {
-                    return@withContext RepoResult.Failure(ApiError.MissingKey(MediaSource.PIXABAY))
+                    return RepoResult.Failure(ApiError.MissingKey(MediaSource.PIXABAY))
                 }
-                val result = fetchPixabay(trimmedQuery, type, orientation, page, ITEMS_PER_PAGE, pixabayKey)
-                when (result) {
+                when (val result = fetchPixabay(query, type, orientation, page, ITEMS_PER_PAGE, pixabayKey)) {
                     is RepoResult.Failure -> result
                     is RepoResult.Success -> {
                         if (result.data.first.isEmpty() && page == 1) {
@@ -133,7 +185,8 @@ class StockMediaRepository(
                                     items = result.data.first,
                                     hasMore = result.data.second,
                                     fromCache = false,
-                                    cachedAtMillis = now
+                                    cachedAtMillis = now,
+                                    effectiveQuery = query
                                 )
                             )
                         }
@@ -145,18 +198,18 @@ class StockMediaRepository(
                 val hasPexels = pexelsKey.isNotBlank()
                 val hasPixabay = pixabayKey.isNotBlank()
                 if (!hasPexels && !hasPixabay) {
-                    return@withContext RepoResult.Failure(ApiError.MissingKey(MediaSource.PEXELS))
+                    return RepoResult.Failure(ApiError.MissingKey(MediaSource.PIXABAY))
                 }
                 coroutineScope {
                     val perSourceCount = if (hasPexels && hasPixabay) 6 else ITEMS_PER_PAGE
                     val pexelsDeferred = if (hasPexels) {
                         async {
-                            fetchPexels(trimmedQuery, type, orientation, page, perSourceCount, pexelsKey)
+                            fetchPexels(query, type, orientation, page, perSourceCount, pexelsKey)
                         }
                     } else null
                     val pixabayDeferred = if (hasPixabay) {
                         async {
-                            fetchPixabay(trimmedQuery, type, orientation, page, perSourceCount, pixabayKey)
+                            fetchPixabay(query, type, orientation, page, perSourceCount, pixabayKey)
                         }
                     } else null
 
@@ -197,7 +250,8 @@ class StockMediaRepository(
                                 hasMore = hasMore,
                                 fromCache = false,
                                 cachedAtMillis = now,
-                                partialErrors = partialErrors
+                                partialErrors = partialErrors.filter { it !is ApiError.NoResults },
+                                effectiveQuery = query
                             )
                         )
                     }
@@ -230,7 +284,7 @@ class StockMediaRepository(
                 }
 
                 MediaSource.PIXABAY -> {
-                    // Pixabay enforces per_page >= 3
+                    // Pixabay requires per_page >= 3
                     val url = "https://pixabay.com/api/".toHttpUrl().newBuilder()
                         .addQueryParameter("key", trimmed)
                         .addQueryParameter("q", "nature")
@@ -262,15 +316,17 @@ class StockMediaRepository(
             MediaType.PHOTO -> "https://api.pexels.com/v1/search"
             MediaType.VIDEO -> "https://api.pexels.com/v1/videos/search"
         }
-        val url = baseUrl.toHttpUrl().newBuilder()
+        val urlBuilder = baseUrl.toHttpUrl().newBuilder()
             .addQueryParameter("query", query)
-            .addQueryParameter("orientation", orientation.pexelsParam)
             .addQueryParameter("page", page.toString())
             .addQueryParameter("per_page", perPage.toString())
-            .build()
+
+        orientation.pexelsParam?.let { param ->
+            urlBuilder.addQueryParameter("orientation", param)
+        }
 
         val request = Request.Builder()
-            .url(url)
+            .url(urlBuilder.build())
             .header("Authorization", apiKey.trim())
             .get()
             .build()
@@ -306,12 +362,14 @@ class StockMediaRepository(
             MediaType.PHOTO -> "https://pixabay.com/api/"
             MediaType.VIDEO -> "https://pixabay.com/api/videos/"
         }
-        // Pixabay video API lacks an orientation param, so fetch a larger batch and filter client-side.
-        val requestPerPage = when {
-            type == MediaType.VIDEO -> 36
-            orientation == OrientationFilter.SQUARE -> 36
-            else -> maxOf(3, targetCount)
+        val needsClientRatioFilter = orientation != OrientationFilter.ALL &&
+            (type == MediaType.VIDEO || orientation == OrientationFilter.SQUARE)
+        val requestPerPage = if (needsClientRatioFilter) {
+            50
+        } else {
+            maxOf(3, targetCount)
         }
+
         val urlBuilder = baseUrl.toHttpUrl().newBuilder()
             .addQueryParameter("key", apiKey.trim())
             .addQueryParameter("q", query)
@@ -319,8 +377,10 @@ class StockMediaRepository(
             .addQueryParameter("per_page", requestPerPage.toString())
 
         if (type == MediaType.PHOTO) {
-            urlBuilder.addQueryParameter("orientation", orientation.pixabayParam)
             urlBuilder.addQueryParameter("image_type", "photo")
+            orientation.pixabayParam?.let { param ->
+                urlBuilder.addQueryParameter("orientation", param)
+            }
         }
 
         val request = Request.Builder()
@@ -337,7 +397,7 @@ class StockMediaRepository(
                         MediaType.PHOTO -> parsePixabayPhotos(root)
                         MediaType.VIDEO -> parsePixabayVideos(root)
                     }
-                    val filtered = if (type == MediaType.VIDEO || orientation == OrientationFilter.SQUARE) {
+                    val filtered = if (needsClientRatioFilter) {
                         rawItems.filter { matchesOrientation(it.width, it.height, orientation) }
                     } else {
                         rawItems
@@ -502,7 +562,7 @@ class StockMediaRepository(
                         val quality = f.optString("quality", "").uppercase()
                         val tag = when {
                             maxOf(fw, fh) >= 3840 -> "4K UHD"
-                            maxOf(fw, fh) >= 1920 || quality == "HD" && maxOf(fw, fh) >= 1280 -> "HD"
+                            maxOf(fw, fh) >= 1920 || (quality == "HD" && maxOf(fw, fh) >= 1280) -> "HD"
                             else -> "SD"
                         }
                         add(

@@ -35,6 +35,20 @@ class FootageRepository(
         }
     }
 
+    suspend fun replaceAllScenesWithQueries(pairs: List<Pair<String, String>>) {
+        sceneDao.clearAllScenes()
+        val entities = pairs.mapIndexed { index, (label, query) ->
+            SceneEntity(
+                sceneNumber = index + 1,
+                bengaliText = label,
+                englishQuery = query
+            )
+        }
+        if (entities.isNotEmpty()) {
+            sceneDao.insertScenes(entities)
+        }
+    }
+
     suspend fun appendScenes(lines: List<String>) {
         if (lines.isEmpty()) return
         val existing = sceneDao.getAllScenesOnce()
@@ -43,6 +57,20 @@ class FootageRepository(
             SceneEntity(
                 sceneNumber = startNum + index,
                 bengaliText = text
+            )
+        }
+        sceneDao.insertScenes(entities)
+    }
+
+    suspend fun appendScenesWithQueries(pairs: List<Pair<String, String>>) {
+        if (pairs.isEmpty()) return
+        val existing = sceneDao.getAllScenesOnce()
+        val startNum = (existing.maxOfOrNull { it.sceneNumber } ?: 0) + 1
+        val entities = pairs.mapIndexed { index, (label, query) ->
+            SceneEntity(
+                sceneNumber = startNum + index,
+                bengaliText = label,
+                englishQuery = query
             )
         }
         sceneDao.insertScenes(entities)

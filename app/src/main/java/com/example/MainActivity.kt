@@ -151,6 +151,7 @@ private fun FootageFinderApp(
     val settingsState by vm.settingsState.collectAsStateWithLifecycle()
     val previewItem by vm.previewItem.collectAsStateWithLifecycle()
     val downloadItem by vm.downloadItem.collectAsStateWithLifecycle()
+    val showBatchSheet by vm.showBatchSheet.collectAsStateWithLifecycle()
     val downloadFallback by vm.downloadFallback.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -161,8 +162,11 @@ private fun FootageFinderApp(
         }
     }
 
-    // Back gesture from secondary tabs returns to Script home screen.
-    BackHandler(enabled = currentTab != AppTab.SCRIPT) {
+    // Back gesture clears multi-select first, then returns to Script tab.
+    BackHandler(enabled = currentTab == AppTab.SEARCH && searchState.selectedItemIds.isNotEmpty()) {
+        vm.clearSelection()
+    }
+    BackHandler(enabled = currentTab != AppTab.SCRIPT && searchState.selectedItemIds.isEmpty()) {
         vm.selectTab(AppTab.SCRIPT)
     }
 
@@ -266,6 +270,8 @@ private fun FootageFinderApp(
                             AppTab.SCRIPT -> ScriptScreen(
                                 scriptState = scriptState,
                                 scenes = scenes,
+                                onInputModeChanged = vm::onScriptInputModeChanged,
+                                onSceneFilterChanged = vm::onSceneFilterChanged,
                                 onInputChanged = vm::onScriptInputChanged,
                                 onSplitReplace = vm::splitAndReplaceScenes,
                                 onAppendScenes = vm::appendScenesFromInput,
@@ -281,13 +287,20 @@ private fun FootageFinderApp(
                             AppTab.SEARCH -> SearchScreen(
                                 searchState = searchState,
                                 hasAnyApiKey = hasAnyApiKey,
+                                totalScenesCount = scenes.size,
                                 onQueryChanged = vm::onSearchQueryChanged,
                                 onSearchClick = vm::triggerSearch,
                                 onMediaTypeChanged = vm::onMediaTypeChanged,
                                 onOrientationChanged = vm::onOrientationChanged,
                                 onSourceFilterChanged = vm::onSourceFilterChanged,
+                                onPrevScene = vm::goToPreviousScene,
+                                onNextScene = vm::goToNextScene,
                                 onLoadMore = vm::loadMoreResults,
                                 onPreviewItem = vm::openPreview,
+                                onToggleSelectItem = vm::toggleSelectItem,
+                                onSelectAll = vm::selectAllVisibleItems,
+                                onClearSelection = vm::clearSelection,
+                                onOpenBatchDownload = vm::openBatchDownloadSheet,
                                 onDownloadItem = vm::openDownloadSheet,
                                 onOpenUrl = vm::openExternalUrl,
                                 onGoToSettings = { vm.selectTab(AppTab.SETTINGS) }
@@ -329,6 +342,14 @@ private fun FootageFinderApp(
             activeKeyword = searchState.query,
             onDismiss = vm::closeDownloadSheet,
             onConfirmDownload = { option -> vm.startDownload(item, option) }
+        )
+    }
+
+    if (showBatchSheet) {
+        com.example.ui.components.BatchDownloadSheet(
+            buildPreview = vm::buildBatchDownloadPreview,
+            onDismiss = vm::closeBatchDownloadSheet,
+            onConfirmBatchDownload = vm::startBatchDownload
         )
     }
 

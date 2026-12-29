@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,11 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.PlaylistAddCheck
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Splitscreen
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -32,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.SceneEntity
+import com.example.model.SceneListFilter
+import com.example.model.ScriptInputMode
 import com.example.model.toBengaliDigits
 import com.example.ui.ScriptUiState
 import com.example.ui.components.EmptyStateCard
@@ -64,6 +70,8 @@ import com.example.ui.theme.PlusJakartaSansFontFamily
 fun ScriptScreen(
     scriptState: ScriptUiState,
     scenes: List<SceneEntity>,
+    onInputModeChanged: (ScriptInputMode) -> Unit,
+    onSceneFilterChanged: (SceneListFilter) -> Unit,
     onInputChanged: (String) -> Unit,
     onSplitReplace: () -> Unit,
     onAppendScenes: () -> Unit,
@@ -78,6 +86,16 @@ fun ScriptScreen(
 ) {
     var showClearConfirm by remember { mutableStateOf(false) }
     val semantic = LocalSemanticColors.current
+
+    val pendingCount = remember(scenes) { scenes.count { !it.isDone } }
+    val doneCount = remember(scenes) { scenes.count { it.isDone } }
+    val filteredScenes = remember(scenes, scriptState.sceneFilter) {
+        when (scriptState.sceneFilter) {
+            SceneListFilter.ALL -> scenes
+            SceneListFilter.PENDING -> scenes.filter { !it.isDone }
+            SceneListFilter.DONE -> scenes.filter { it.isDone }
+        }
+    }
 
     if (showClearConfirm) {
         AlertDialog(
@@ -106,12 +124,14 @@ fun ScriptScreen(
         )
     }
 
+    val isKeywordMode = scriptState.inputMode == ScriptInputMode.MULTI_KEYWORDS
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .widthIn(max = 720.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Surface(
@@ -122,16 +142,59 @@ fun ScriptScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // Mode switcher: Bengali Story vs Batch Keywords
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !isKeywordMode,
+                            onClick = { onInputModeChanged(ScriptInputMode.BENGALI_SCRIPT) },
+                            label = { Text(stringResource(R.string.input_mode_script)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Description,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            modifier = Modifier.testTag("mode_bengali_script")
+                        )
+                        FilterChip(
+                            selected = isKeywordMode,
+                            onClick = { onInputModeChanged(ScriptInputMode.MULTI_KEYWORDS) },
+                            label = { Text(stringResource(R.string.input_mode_keywords)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.PlaylistAddCheck,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            modifier = Modifier.testTag("mode_multi_keywords")
+                        )
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = stringResource(R.string.script_header_title),
+                            text = if (isKeywordMode) {
+                                stringResource(R.string.keywords_header_title)
+                            } else {
+                                stringResource(R.string.script_header_title)
+                            },
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.script_header_subtitle),
+                            text = if (isKeywordMode) {
+                                stringResource(R.string.keywords_header_subtitle)
+                            } else {
+                                stringResource(R.string.script_header_subtitle)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -140,14 +203,28 @@ fun ScriptScreen(
                     OutlinedTextField(
                         value = scriptState.inputText,
                         onValueChange = onInputChanged,
-                        label = { Text(stringResource(R.string.script_input_label)) },
-                        placeholder = { Text(stringResource(R.string.script_input_placeholder)) },
-                        minLines = 5,
-                        maxLines = 10,
-                        isError = scriptState.scriptError != null,
-                        supportingText = scriptState.scriptError?.let { err ->
-                            { Text(err) }
+                        label = {
+                            Text(
+                                if (isKeywordMode) {
+                                    "ইংরেজি বা বাংলা কীওয়ার্ড তালিকা"
+                                } else {
+                                    stringResource(R.string.script_input_label)
+                                }
+                            )
                         },
+                        placeholder = {
+                            Text(
+                                if (isKeywordMode) {
+                                    stringResource(R.string.keywords_input_placeholder)
+                                } else {
+                                    stringResource(R.string.script_input_placeholder)
+                                }
+                            )
+                        },
+                        minLines = 4,
+                        maxLines = 9,
+                        isError = scriptState.scriptError != null,
+                        supportingText = scriptState.scriptError?.let { err -> { Text(err) } },
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -167,13 +244,21 @@ fun ScriptScreen(
                                 .testTag("split_scenes_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Splitscreen,
+                                imageVector = if (isKeywordMode) {
+                                    Icons.Outlined.PlaylistAddCheck
+                                } else {
+                                    Icons.Outlined.Splitscreen
+                                },
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.action_split_scenes),
+                                text = if (isKeywordMode) {
+                                    stringResource(R.string.action_create_keyword_list)
+                                } else {
+                                    stringResource(R.string.action_split_scenes)
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -203,7 +288,7 @@ fun ScriptScreen(
 
         if (scenes.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -229,13 +314,49 @@ fun ScriptScreen(
                         }
                     }
 
+                    // Filter chips: All / Pending / Done
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = scriptState.sceneFilter == SceneListFilter.ALL,
+                            onClick = { onSceneFilterChanged(SceneListFilter.ALL) },
+                            label = {
+                                Text(
+                                    "${stringResource(R.string.scene_filter_all)} (${scenes.size.toBengaliDigits()})"
+                                )
+                            }
+                        )
+                        FilterChip(
+                            selected = scriptState.sceneFilter == SceneListFilter.PENDING,
+                            onClick = { onSceneFilterChanged(SceneListFilter.PENDING) },
+                            label = {
+                                Text(
+                                    "${stringResource(R.string.scene_filter_pending)} (${pendingCount.toBengaliDigits()})"
+                                )
+                            }
+                        )
+                        FilterChip(
+                            selected = scriptState.sceneFilter == SceneListFilter.DONE,
+                            onClick = { onSceneFilterChanged(SceneListFilter.DONE) },
+                            label = {
+                                Text(
+                                    "${stringResource(R.string.scene_filter_done)} (${doneCount.toBengaliDigits()})"
+                                )
+                            }
+                        )
+                    }
+
                     FilledTonalButton(
                         onClick = onGenerateAllKeywords,
                         enabled = !scriptState.isGeneratingAll,
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(48.dp)
                             .testTag("generate_all_keywords_button")
                     ) {
                         if (scriptState.isGeneratingAll) {
@@ -244,7 +365,7 @@ fun ScriptScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.ai_generating_status))
+                            Text("ইংরেজি কীওয়ার্ড তৈরি হচ্ছে…")
                         } else {
                             Icon(
                                 imageVector = Icons.Outlined.AutoAwesome,
@@ -287,24 +408,38 @@ fun ScriptScreen(
                 }
             }
 
-            items(items = scenes, key = { it.id }) { scene ->
-                SceneCard(
-                    scene = scene,
-                    isGenerating = scene.id in scriptState.generatingSceneIds,
-                    hasAiFailure = scene.id in scriptState.failedSceneIds,
-                    onQueryChanged = { onUpdateSceneQuery(scene.id, it) },
-                    onSuggestKeyword = { onGenerateKeywordForScene(scene) },
-                    onToggleDone = { onToggleDone(scene) },
-                    onDelete = { onDeleteScene(scene.id) },
-                    onSearchClick = { onSearchScene(scene) }
-                )
+            if (filteredScenes.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.CheckCircle,
+                        title = "এই তালিকায় কোনো দৃশ্য নেই",
+                        description = "অন্য ফিল্টার বেছে নিয়ে বাকি দৃশ্যগুলো দেখুন।"
+                    )
+                }
+            } else {
+                items(items = filteredScenes, key = { it.id }) { scene ->
+                    SceneCard(
+                        scene = scene,
+                        isGenerating = scene.id in scriptState.generatingSceneIds,
+                        hasAiFailure = scene.id in scriptState.failedSceneIds,
+                        onQueryChanged = { onUpdateSceneQuery(scene.id, it) },
+                        onSuggestKeyword = { onGenerateKeywordForScene(scene) },
+                        onToggleDone = { onToggleDone(scene) },
+                        onDelete = { onDeleteScene(scene.id) },
+                        onSearchClick = { onSearchScene(scene) }
+                    )
+                }
             }
         } else {
             item {
                 EmptyStateCard(
                     icon = Icons.Outlined.Description,
                     title = stringResource(R.string.empty_scenes_title),
-                    description = stringResource(R.string.empty_scenes_desc)
+                    description = if (isKeywordMode) {
+                        "উপরের বক্সে একাধিক ইংরেজি বা বাংলা কীওয়ার্ড কমা (,) বা নতুন লাইনে লিখে \"কীওয়ার্ড তালিকা তৈরি করুন\" বোতামে ট্যাপ করুন।"
+                    } else {
+                        stringResource(R.string.empty_scenes_desc)
+                    }
                 )
             }
         }
@@ -458,7 +593,7 @@ private fun SceneCard(
                 singleLine = true,
                 isError = hasAiFailure && localQuery.isBlank(),
                 supportingText = if (hasAiFailure && localQuery.isBlank()) {
-                    { Text("AI ব্যর্থ হয়েছে — নিজে ইংরেজি কীওয়ার্ড লিখুন।") }
+                    { Text("কীওয়ার্ড তৈরি করা যায়নি — নিজে ইংরেজি কীওয়ার্ড লিখুন।") }
                 } else null,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier

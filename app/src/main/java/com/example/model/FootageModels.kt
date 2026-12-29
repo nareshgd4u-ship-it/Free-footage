@@ -12,6 +12,17 @@ enum class AppTab {
     SETTINGS
 }
 
+enum class ScriptInputMode {
+    BENGALI_SCRIPT,
+    MULTI_KEYWORDS
+}
+
+enum class SceneListFilter {
+    ALL,
+    PENDING,
+    DONE
+}
+
 enum class MediaSource(val label: String, val slug: String) {
     PEXELS("Pexels", "pexels"),
     PIXABAY("Pixabay", "pixabay")
@@ -28,7 +39,8 @@ enum class MediaType {
     PHOTO
 }
 
-enum class OrientationFilter(val pexelsParam: String, val pixabayParam: String) {
+enum class OrientationFilter(val pexelsParam: String?, val pixabayParam: String?) {
+    ALL(null, null),
     LANDSCAPE("landscape", "horizontal"),
     PORTRAIT("portrait", "vertical"),
     SQUARE("square", "all")
@@ -70,7 +82,9 @@ data class SearchPageResult(
     val hasMore: Boolean,
     val fromCache: Boolean,
     val cachedAtMillis: Long,
-    val partialErrors: List<ApiError> = emptyList()
+    val partialErrors: List<ApiError> = emptyList(),
+    val effectiveQuery: String = "",
+    val usedSimplifiedQuery: Boolean = false
 )
 
 sealed interface ApiError {
@@ -98,6 +112,12 @@ data class DownloadFallbackInfo(
     val option: DownloadOption,
     val filename: String,
     val reason: String
+)
+
+data class BatchDownloadEntry(
+    val item: MediaItem,
+    val option: DownloadOption,
+    val filename: String
 )
 
 fun Int.toBengaliDigits(): String = toString().toBengaliDigits()
@@ -140,6 +160,10 @@ fun formatRetryWaitBengali(waitSeconds: Long, retryAtMillis: Long): String {
     return "$durationText (সময় আনুমানিক $clock)"
 }
 
+fun containsBengali(text: String): Boolean {
+    return text.any { it in '\u0980'..'\u09FF' }
+}
+
 /**
  * Splits a Bengali script into ordered scene lines using newlines and Bengali full stop (।).
  */
@@ -148,10 +172,7 @@ fun splitScriptIntoScenes(rawText: String): List<String> {
     return rawText
         .replace("\r\n", "\n")
         .split('\n')
-        .flatMap { line ->
-            // Split each line by Bengali dari (।) while preserving clean trimmed phrases
-            line.split('।')
-        }
+        .flatMap { line -> line.split('।') }
         .map { segment ->
             segment
                 .replace(Regex("^[\\s\\-•*\\d০-৯.)]+"), "")
@@ -161,31 +182,74 @@ fun splitScriptIntoScenes(rawText: String): List<String> {
 }
 
 /**
+ * Splits multiple keywords pasted at once using commas, semicolons, newlines, or Bengali dari (।).
+ */
+fun splitKeywordsIntoList(rawText: String): List<String> {
+    if (rawText.isBlank()) return emptyList()
+    return rawText
+        .replace("\r\n", "\n")
+        .split('\n', ',', ';', '।')
+        .map { segment ->
+            segment
+                .replace(Regex("^[\\s\\-•*\\d০-৯.)]+"), "")
+                .trim()
+        }
+        .filter { it.isNotBlank() }
+        .distinct()
+}
+
+private val EnglishStopWords = setOf(
+    "the", "a", "an", "in", "on", "at", "of", "to", "for", "and", "or", "is", "are",
+    "was", "were", "with", "by", "from", "that", "this", "these", "those", "very",
+    "his", "her", "their", "its", "be", "been", "being", "have", "has", "had"
+)
+
+/**
+ * Extracts concise visual English search words for better stock media hit rates.
+ */
+fun extractConciseStockQuery(text: String, maxWords: Int = 3): String {
+    val words = text
+        .replace(Regex("[^a-zA-Z0-9\\s]"), " ")
+        .lowercase(Locale.US)
+        .split(Regex("\\s+"))
+        .filter { it.length >= 2 && it !in EnglishStopWords }
+        .distinct()
+    return if (words.isNotEmpty()) {
+        words.take(maxWords).joinToString(" ")
+    } else {
+        text.trim().split(Regex("\\s+")).take(maxWords).joinToString(" ")
+    }
+}
+
+/**
  * Client-side orientation filter (used for Pixabay video results and square matching).
  */
 fun matchesOrientation(width: Int, height: Int, orientation: OrientationFilter): Boolean {
+    if (orientation == OrientationFilter.ALL) return true
     if (width <= 0 || height <= 0) return true
     return when (orientation) {
+        OrientationFilter.ALL -> true
         OrientationFilter.LANDSCAPE -> width > height
         OrientationFilter.PORTRAIT -> height > width
         OrientationFilter.SQUARE -> {
             val diffRatio = abs(width - height).toDouble() / max(width, height).toDouble()
-            diffRatio <= 0.12
+            diffRatio <= 0.14
         }
     }
 }
 
 /**
- * Builds deterministic download filename: scene number + short keyword + source + extension.
+ * Builds unique deterministic download filename: scene number + keyword + source + optional suffix + ext.
  */
 fun buildDownloadFilename(
     sceneNumber: Int?,
     keyword: String,
     source: MediaSource,
-    extension: String
+    extension: String,
+    uniqueSuffix: String = ""
 ): String {
     val cleanScene = if (sceneNumber != null && sceneNumber > 0) {
-        "scene_${sceneNumber}"
+        "scene_$sceneNumber"
     } else {
         "clip"
     }
@@ -193,8 +257,16 @@ fun buildDownloadFilename(
         .lowercase(Locale.US)
         .replace(Regex("[^a-z0-9]+"), "_")
         .trim('_')
-        .take(24)
+        .take(22)
         .ifBlank { "footage" }
+    val cleanSuffix = uniqueSuffix
+        .replace(Regex("[^a-zA-Z0-9]"), "")
+        .take(8)
+    val base = if (cleanSuffix.isNotBlank()) {
+        "${cleanScene}_${cleanKeyword}_${source.slug}_$cleanSuffix"
+    } else {
+        "${cleanScene}_${cleanKeyword}_${source.slug}"
+    }
     val cleanExt = extension.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "").ifBlank { "mp4" }
-    return "${cleanScene}_${cleanKeyword}_${source.slug}.$cleanExt"
+    return "$base.$cleanExt"
 }
